@@ -1,0 +1,35 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // VisitPrep collections are prefixed so the project can be shared with other apps.
+    // Deploying this file replaces the whole ruleset: merge other apps' rules in first.
+
+    // Per-user daily counter for cloud briefs. It can only go up by one per write
+    // (or restart at 1 on a new day) and never above the hard ceiling of 20.
+    match /visitprep_usage/{uid} {
+      allow read: if request.auth != null && request.auth.uid == uid;
+      allow create: if request.auth != null && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['day', 'count', 'updatedAt'])
+        && request.resource.data.count == 1;
+      allow update: if request.auth != null && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['day', 'count', 'updatedAt'])
+        && request.resource.data.count <= 20
+        && (
+          (request.resource.data.day == resource.data.day && request.resource.data.count == resource.data.count + 1)
+          || (request.resource.data.day > resource.data.day && request.resource.data.count == 1)
+        );
+      allow delete: if false;
+    }
+
+    // Opt-in history of redacted briefs. Owner only, small documents.
+    match /visitprep_users/{uid}/briefs/{briefId} {
+      allow read, delete: if request.auth != null && request.auth.uid == uid;
+      allow create: if request.auth != null && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['brief', 'language', 'createdAt'])
+        && request.resource.data.language is string
+        && request.resource.data.language.size() < 40;
+      allow update: if false;
+    }
+  }
+}

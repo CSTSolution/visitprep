@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="Turn messy symptom notes into a clear doctor-visit brief. Personal details are removed on your device before the cloud sees anything." />
+    <title>VisitPrep</title>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  </head>
+  <body>
+    <header class="top">
+      <div class="brand">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6v6h6v6h-6v6H9v-6H3V9h6z" fill="currentColor" /></svg>
+        <span>VisitPrep</span>
+      </div>
+      <div id="device-chip" class="chip" role="status">Checking on-device AI…</div>
+    </header>
+
+    <main>
+      <section class="hero">
+        <h1>Walk into your appointment prepared.</h1>
+        <p>Paste your notes, add a photo of your pill bottle, and get a one-page brief for your doctor.
+          Names, phone numbers and ID numbers are removed <strong>on this device</strong> first. You see exactly what leaves it.</p>
+      </section>
+
+      <ol class="steps" aria-label="Progress">
+        <li data-step="1" class="active">Your notes</li>
+        <li data-step="2">Private check</li>
+        <li data-step="3">Visit brief</li>
+      </ol>
+
+      <!-- Step 1 -->
+      <section id="step-1" class="card">
+        <label for="notes" class="label">What's been going on?</label>
+        <textarea id="notes" rows="10" placeholder="Write it however it comes out. Symptoms, when they started, medicines, worries, what you want to ask…"></textarea>
+        <div class="row between small">
+          <button type="button" id="sample" class="link">Try a sample</button>
+          <span id="count">0 / 4000</span>
+        </div>
+
+        <div class="photo">
+          <label class="label" for="photo">Medicine label photo <span class="muted">(optional, read on device, never uploaded)</span></label>
+          <input id="photo" type="file" accept="image/png,image/jpeg" />
+          <div id="photo-preview"></div>
+        </div>
+
+        <div class="row">
+          <label class="label inline" for="language">Brief language</label>
+          <select id="language">
+            <option>English</option><option>Spanish</option><option>Vietnamese</option><option>French</option>
+            <option>German</option><option>Portuguese</option><option>Chinese (Simplified)</option><option>Japanese</option>
+            <option>Korean</option><option>Hindi</option><option>Arabic</option>
+          </select>
+        </div>
+
+        <button type="button" id="check" class="primary">Check privately on this device →</button>
+        <p id="step1-msg" class="msg" role="alert"></p>
+      </section>
+
+      <!-- Step 2 -->
+      <section id="step-2" class="card" hidden>
+        <div class="row between">
+          <h2>Private check</h2>
+          <span id="scan-badge"></span>
+        </div>
+        <p class="muted">These details were found and replaced. Untick anything that is fine to share, or add more.</p>
+        <ul id="redactions" class="redactions"></ul>
+        <form id="add-form" class="row">
+          <input id="add-text" type="text" placeholder="Hide something else, e.g. a street or a doctor's name" />
+          <button type="submit" class="secondary">Hide</button>
+        </form>
+
+        <div id="meds-block" hidden>
+          <h3>From your label photo <span id="label-badge"></span></h3>
+          <ul id="meds" class="plain"></ul>
+        </div>
+
+        <h3>Will leave this device</h3>
+        <pre id="ledger" class="ledger" aria-label="Exact text that will be sent"></pre>
+        <p class="small muted">Your photo and the original names stay here. The placeholders are filled back in on this device.</p>
+
+        <div class="row">
+          <button type="button" id="back-1" class="secondary">← Edit notes</button>
+          <button type="button" id="make" class="primary">Write my visit brief →</button>
+        </div>
+        <p id="step2-msg" class="msg" role="alert"></p>
+      </section>
+
+      <!-- Step 3 -->
+      <section id="step-3" class="card" hidden>
+        <div class="row between">
+          <h2>Visit brief</h2>
+          <span id="brief-badge"></span>
+        </div>
+        <article id="brief" class="brief"></article>
+        <details class="cloud-saw">
+          <summary>What the cloud saw</summary>
+          <pre id="cloud-saw" class="ledger"></pre>
+        </details>
+        <label class="row small"><input type="checkbox" id="save" /> Save the redacted version to my history</label>
+        <div class="row">
+          <button type="button" id="back-2" class="secondary">← Back</button>
+          <button type="button" id="print" class="primary">Print or save as PDF</button>
+        </div>
+        <p id="step3-msg" class="msg" role="alert"></p>
+      </section>
+
+      <section id="history-card" class="card" hidden>
+        <h2>History <span class="muted small">(redacted copies)</span></h2>
+        <ul id="history" class="plain"></ul>
+      </section>
+
+      <p class="disclaimer">VisitPrep organizes your own notes. It does not give medical advice, diagnoses or dosing. In an emergency, call your local emergency number.</p>
+    </main>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
