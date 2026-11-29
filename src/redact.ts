@@ -25,7 +25,31 @@ const PATTERNS: Array<[PiiKind, RegExp]> = [
   ["ID", /\b(?:MRN|ID|SSN|NHS|insurance|policy|member)(?:\s*(?:no\.?|number|#))?[:\s#]*[A-Z0-9-]{5,}\b/gi],
   ["ID", /\b\d{3}-\d{2}-\d{4}\b/g],
   ["ID", /\b\d{9,}\b/g],
+  // Names after a title ("Dr. Alvarez") or a relation ("my daughter Lily"). Gemini Nano
+  // usually finds these too, but a small model can miss one between runs.
+  ["NAME", /\b(?:Dr|Mr|Mrs|Ms|Miss|Prof|Nurse)\.?\s+[A-Z][a-z'-]+(?:\s+[A-Z][a-z'-]+)?/g],
+  ["NAME", relationNames()],
 ];
+
+function relationNames(): RegExp {
+  const words = [
+    "mum", "mom", "mother", "dad", "father", "daughter", "son", "wife", "husband", "sister", "brother",
+    "grandma", "grandpa", "grandmother", "grandfather", "aunt", "uncle", "partner", "friend", "carer",
+    "caregiver", "neighbour", "neighbor", "niece", "nephew", "cousin",
+  ].map((w) => `[${w[0]}${w[0].toUpperCase()}]${w.slice(1)}`);
+  return new RegExp(`(?<=\\b(?:${words.join("|")})\\s)[A-Z][a-z'-]+(?:\\s[A-Z][a-z'-]+)?`, "g");
+}
+
+// Words a small model sometimes mislabels as personal details. They carry timeline
+// meaning, so they are never redacted on their own.
+const NEVER_ALONE = /^(?:monday|tuesday|wednesday|thursday|friday|saturday|sunday|january|february|march|april|may|june|july|august|september|october|november|december|today|yesterday|tomorrow|morning|evening|night|week|month|year)s?$/i;
+
+const plausible = (span: { text: string; kind: PiiKind }) =>
+  span.text.length >= 2 &&
+  !/^\[[A-Z_]+_\d+\]$/.test(span.text) &&
+  !NEVER_ALONE.test(span.text) &&
+  // A date of birth always has a number in it.
+  (span.kind !== "DATE_OF_BIRTH" || /\d/.test(span.text));
 
 const escapeRegExp = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
@@ -54,7 +78,7 @@ export function redact(input: string, flagged: Array<{ text: string; kind: PiiKi
   // Longest spans first so "Mary Ann Lee" is replaced before "Mary".
   const spans = flagged
     .map((f) => ({ ...f, text: f.text.trim() }))
-    .filter((f) => f.text.length >= 2 && !/^\[[A-Z_]+_\d+\]$/.test(f.text))
+    .filter(plausible)
     .sort((a, b) => b.text.length - a.text.length);
   for (const span of spans) {
     const re = new RegExp(`(?<![\\w\\[])${escapeRegExp(span.text)}(?![\\w\\]])`, "gi");

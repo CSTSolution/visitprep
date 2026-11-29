@@ -25,7 +25,7 @@ describe("redact", () => {
       { text: "Margaret Chen", kind: "NAME" },
       { text: "Alvarez", kind: "NAME" },
     ]);
-    expect(text).toBe("[NAME_1] saw Dr. [NAME_3]. [NAME_1] felt dizzy. [NAME_2] was tired.");
+    expect(text).toBe("[NAME_2] saw [NAME_1]. [NAME_2] felt dizzy. [NAME_3] was tired.");
     expect(redactions).toHaveLength(3);
   });
 
@@ -53,5 +53,25 @@ describe("redact", () => {
   it("flags placeholders the cloud invented", () => {
     const { redactions } = redact("Call 0412 555 019", []);
     expect(unknownPlaceholders("Call [PHONE_1] or [NAME_9]", redactions)).toEqual(["[NAME_9]"]);
+  });
+
+  it("catches titled and relation names even when the model misses them", () => {
+    const { text } = redact(SAMPLE_NOTES, [{ text: "Margaret Chen", kind: "NAME" }]);
+    expect(text).not.toContain("Lily");
+    expect(text).not.toContain("Alvarez");
+    expect(text).toContain("her daughter [NAME_");
+  });
+
+  it("ignores day and month names and digit-less dates the model mislabels", () => {
+    const { text, redactions } = redact(SAMPLE_NOTES, [
+      { text: "October", kind: "DATE_OF_BIRTH" },
+      { text: "Sunday", kind: "DATE_OF_BIRTH" },
+      { text: "early October", kind: "DATE_OF_BIRTH" },
+      { text: "Thursday", kind: "OTHER" },
+    ]);
+    expect(text).toContain("early October");
+    expect(text).toContain("Last Sunday");
+    expect(text).toContain("appointment Thursday");
+    expect(redactions.some((r) => /october|sunday|thursday/i.test(r.original))).toBe(false);
   });
 });
